@@ -2,8 +2,6 @@
 
 using Google.OrTools.LinearSolver;
 
-using System.Linq;
-
 
 namespace AdventOfCode2025
 {
@@ -22,16 +20,13 @@ namespace AdventOfCode2025
             }
 
             data = input.GetDataCached().SplitOnNewline();
-            //            data = @"[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}
-            //[...#.] (0,2,3,4) (2,3) (0,4) (0,1,2) (1,2,3,4) {7,5,12,7,2}
-            //[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}".SplitOnNewline();
         }
         public void Run()
         {
             int result1 = MeasureExecutionTime(() => Problem1());
             WriteAnswer(1, "Result: {result}", result1);
 
-            long result2 = MeasureExecutionTime(() => Problem2());
+            long result2 = MeasureExecutionTime(() => Problem2_2());
             WriteAnswer(2, "Result: {result}", result2);
         }
         public int Problem1()
@@ -43,7 +38,6 @@ namespace AdventOfCode2025
                 visited.Clear();
                 result += PushButtons(item);
             }
-
 
             return result;
         }
@@ -69,19 +63,100 @@ namespace AdventOfCode2025
                     }
                 }
 
-                double [] b = new double[joltage.Length];
+                double[] b = new double[joltage.Length];
                 for (int i = 0; i < joltage.Length; i++)
                 {
                     b[i] = joltage[i];
                 }
 
                 long[] x = IntegerLinearSolver.SolveIntegerMinSum(A, b);
-               
+
                 result += x.Sum();
             }
 
-
             return result;
+        }
+
+        public long Problem2_2()
+        {
+            long result = 0;
+            int c = 0;
+
+            foreach (var item in data)
+            {
+
+                var s = item.Split(" ");
+                var buttons = s.Skip(1).Take(s.Count() - 2);
+                var joltage = s.Last().Replace("{", "").Replace("}", "").Split(",").ToInt();
+
+                int[,] A = new int[joltage.Length, buttons.Count()+1];
+                for (int i = 0; i < buttons.Count(); i++)
+                {
+                    var btn = buttons.ElementAt(i);
+                    var indicators = btn.Replace("(", "").Replace(")", "").Split(",").ToInt();
+                    foreach (var indicator in indicators)
+                    {
+                        A[indicator, i] = 1;
+                    }
+                }
+
+               
+                for (int i = 0; i < joltage.Length; i++)
+                {
+                    A[i,buttons.Count()] = joltage[i];
+                }
+                var res = LinearEquationSolver.Solve(A);
+
+                if (res.MinimalNonNegativeSolution != null)
+                    result += res.MinimalNonNegativeSolution.Sum(); 
+
+                /*var s = item.Split(" ", StringSplitOptions.RemoveEmptyEntries);
+
+                var buttonTokens = s
+                    .Skip(1)
+                    .Take(s.Length - 2)
+                    .ToArray();
+
+                var joltage = s.Last()
+                    .Replace("{", "")
+                    .Replace("}", "")
+                    .Split(",")
+                    .Select(int.Parse)
+                    .ToArray();
+
+                int eqCount = joltage.Length;
+                int varCount = buttonTokens
+                    .SelectMany(t => t
+                        .Replace("(", "")
+                        .Replace(")", "")
+                        .Split(",", StringSplitOptions.RemoveEmptyEntries)
+                        .Select(int.Parse))
+                    .Max() + 1;
+
+                int btnCount = buttonTokens.Length;
+                int rowCount = Math.Min(eqCount, btnCount);
+
+                int[,] A = new int[joltage.Length, varCount];
+
+                for (int row = 0; row < joltage.Length; row++)
+                {
+                    for (int col = 0; col < buttonTokens.Length; col++)
+                    {
+                        if (buttonTokens[col].Contains($"{row}"))
+                        {
+                            A[row, col] = 1;
+                        }
+                    }
+
+                }
+
+                var res = LinearEquationSolver.Solve(A);
+
+                if (res.MinimalNonNegativeSolution != null)
+                    result += res.MinimalNonNegativeSolution.Sum();*/
+            }
+
+                return result;
         }
 
         public static int PushButtons(string instructions)
